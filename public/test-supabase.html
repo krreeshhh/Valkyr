@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase Connection Test</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0f172a;
+            color: white;
+        }
+        .test-box {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #4f46e5;
+        }
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+        .info { color: #3b82f6; }
+        pre {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 CampusOS - Supabase Connection Test</h1>
+    
+    <div class="test-box">
+        <h2>Environment Check</h2>
+        <div id="env-check">Checking...</div>
+    </div>
+
+    <div class="test-box">
+        <h2>Test Registration</h2>
+        <p>This will attempt to register a test user</p>
+        <input type="email" id="test-email" placeholder="test@example.com" style="padding: 8px; margin: 5px; border-radius: 4px; width: 250px;">
+        <input type="password" id="test-password" placeholder="password123" style="padding: 8px; margin: 5px; border-radius: 4px; width: 250px;">
+        <br>
+        <button onclick="testRegistration()">Test Registration</button>
+        <div id="reg-result" style="margin-top: 15px;"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>Console Output</h2>
+        <div id="console-output" style="font-family: monospace; font-size: 12px;"></div>
+    </div>
+
+    <script type="module">
+        import { createClient } from '@supabase/supabase-js';
+
+        // Check environment variables
+        const envCheck = document.getElementById('env-check');
+        const url = 'https://wuyjgtvcxmpmsowjieev.supabase.co';
+        const key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind1eWpndHZjeG1wbXNvd2ppZWV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA3NzQ4NTAsImV4cCI6MjA4NjM1MDg1MH0.K0y71ies6xpQ7ZnsvV31qeEVzl7EUWeivVBGxdZQXnY';
+
+        if (url && key) {
+            envCheck.innerHTML = `<span class="success">✓ Environment variables found</span>
+                <pre>URL: ${url}\nKey: ${key.substring(0, 20)}...</pre>`;
+        } else {
+            envCheck.innerHTML = `<span class="error">✗ Missing environment variables</span>`;
+        }
+
+        const supabase = createClient(url, key);
+
+        // Test function
+        window.testRegistration = async function() {
+            const email = document.getElementById('test-email').value;
+            const password = document.getElementById('test-password').value;
+            const result = document.getElementById('reg-result');
+            const consoleOutput = document.getElementById('console-output');
+
+            if (!email || !password) {
+                result.innerHTML = '<span class="error">Please enter email and password</span>';
+                return;
+            }
+
+            result.innerHTML = '<span class="info">Testing registration...</span>';
+            consoleOutput.innerHTML = '';
+
+            try {
+                const { data, error } = await supabase.auth.signUp({
+                    email: email,
+                    password: password,
+                    options: {
+                        data: {
+                            full_name: 'Test User',
+                            role: 'participant'
+                        }
+                    }
+                });
+
+                consoleOutput.innerHTML = `<pre>${JSON.stringify({ data, error }, null, 2)}</pre>`;
+
+                if (error) {
+                    result.innerHTML = `<span class="error">✗ Registration failed: ${error.message}</span>`;
+                } else if (data.user) {
+                    if (data.session) {
+                        result.innerHTML = `<span class="success">✓ Registration successful! Session created.</span>
+                            <pre>User ID: ${data.user.id}\nEmail: ${data.user.email}\nSession: Yes</pre>`;
+                    } else {
+                        result.innerHTML = `<span class="info">✓ User created but email confirmation required</span>
+                            <pre>User ID: ${data.user.id}\nEmail: ${data.user.email}\nSession: No (check email)</pre>`;
+                    }
+                } else {
+                    result.innerHTML = `<span class="error">✗ No user data returned</span>`;
+                }
+            } catch (err) {
+                result.innerHTML = `<span class="error">✗ Error: ${err.message}</span>`;
+                consoleOutput.innerHTML = `<pre>${err.stack}</pre>`;
+            }
+        };
+
+        // Auto-test connection
+        (async () => {
+            try {
+                const { data, error } = await supabase.auth.getSession();
+                console.log('Connection test:', { data, error });
+            } catch (err) {
+                console.error('Connection failed:', err);
+            }
+        })();
+    </script>
+</body>
+</html>
